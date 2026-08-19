@@ -1005,7 +1005,16 @@
   const io = new IntersectionObserver((entries)=>{
     entries.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('visible'); io.unobserve(e.target); } });
   }, { threshold: 0.02, rootMargin: '0px 0px -12% 0px' });
-  revealEls.forEach(el=> io.observe(el));
+  // Wait a couple of animation frames before observing so the browser has
+  // definitely painted the initial (invisible) state first. Without this,
+  // elements already in the viewport on page load (like the hero) can get
+  // their "visible" class applied in the same paint as their initial style,
+  // which makes the browser skip the transition entirely and just "pop" in.
+  requestAnimationFrame(()=>{
+    requestAnimationFrame(()=>{
+      revealEls.forEach(el=> io.observe(el));
+    });
+  });
 
   // contact form UX (still submits to FormSubmit in background)
   const form = document.getElementById('contactForm');
