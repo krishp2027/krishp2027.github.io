@@ -1000,20 +1000,30 @@
     });
   });
 
-  // scroll reveal
-  const revealEls = document.querySelectorAll('.reveal, .reveal-item');
+  // scroll reveal (excludes carousel cards, which are revealed as a group below
+  // so that later arrow clicks never replay the fade/slide-up reveal animation)
+  const revealEls = Array.from(document.querySelectorAll('.reveal, .reveal-item'))
+    .filter(el => !el.closest('.carousel-track'));
   const io = new IntersectionObserver((entries)=>{
     entries.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('visible'); io.unobserve(e.target); } });
   }, { threshold: 0.02, rootMargin: '0px 0px -12% 0px' });
-  // Wait a couple of animation frames before observing so the browser has
-  // definitely painted the initial (invisible) state first. Without this,
-  // elements already in the viewport on page load (like the hero) can get
-  // their "visible" class applied in the same paint as their initial style,
-  // which makes the browser skip the transition entirely and just "pop" in.
-  requestAnimationFrame(()=>{
-    requestAnimationFrame(()=>{
-      revealEls.forEach(el=> io.observe(el));
-    });
+  revealEls.forEach(el=> io.observe(el));
+
+  // carousel reveal: reveal every card in a track together, once, the first time
+  // the carousel scrolls into view. After that, arrow clicks only slide the
+  // track (transform) — cards are already visible, so no reveal transition replays.
+  document.querySelectorAll('.carousel-wrap').forEach(wrap=>{
+    const items = wrap.querySelectorAll('.reveal-item');
+    if(!items.length) return;
+    const ioCarousel = new IntersectionObserver((entries)=>{
+      entries.forEach(e=>{
+        if(e.isIntersecting){
+          items.forEach(it=> it.classList.add('visible'));
+          ioCarousel.unobserve(e.target);
+        }
+      });
+    }, { threshold: 0.02, rootMargin: '0px 0px -12% 0px' });
+    ioCarousel.observe(wrap);
   });
 
   // contact form UX (still submits to FormSubmit in background)
